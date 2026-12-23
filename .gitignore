@@ -1,0 +1,8 @@
+*.root
+*.hepmc
+*.lhe
+*.log
+*.out
+*.err
+__pycache__/
+*.pyc
