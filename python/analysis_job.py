@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import time
+import runpy
 
 METHOD        = "condor"    # "tmux" or "condor"
 DRY_RUN       = False        # True: write scripts and does not launch
@@ -19,15 +20,13 @@ CONDOR_WALLTIME_S = 86400
 CONDOR_MEMORY_MB  = 10000   # same request as the existing FCCAnalyses jobs
 ACCOUNTING_GROUP  = "cms.higgs"
 
-base_dir        = "/ceph/salshamaily/haa4K_FCCee/"
-mg_dir          = base_dir + "madgraph_3.7.1/"   # where the LHE files live
+base_dir        = "/ceph/salshamaily/hss4K_FCCee/"
 generation_dir  = base_dir + "generation/"       # cards get written here
 delphes_dir     = base_dir + "delphes/"
 condor_dir      = base_dir + "HTCondor/"         # condor files and logs
 local_setup     = base_dir + "setup_local.sh"
 delphes_tcl     = delphes_dir + "card_IDEA.tcl"
 edm4hep_cfg     = delphes_dir + "edm4hep_output_config.tcl"
-
 analysis_dir    = base_dir + "analysis/"
 bkg_setup       = "/ceph/sgiappic/FCCAnalyses/setup.sh"
 
@@ -53,14 +52,8 @@ def py_path(text: str, key: str, src: str) -> str:
         raise SystemExit(f"{key} not found in {src}")
     return m.group(1).rstrip("/")
 
-def process_names(text: str, src: str) -> list:
-    m       = re.search(r"processList\s*=\s*\{(.*?)\n\}", text, re.S)
-    if not m:
-        raise SystemExit(f"processList not found in {src}")
-    names   = re.findall(r'"([^"]+)"\s*:\s*\{', m.group(1))
-    if not names:
-        raise SystemExit(f"processList is empty in {src}")
-    return names
+def process_names(src: str) -> list:
+    return list(runpy.run_path(src)["processList"])
 
 def root_files(input_dir: str, process: str) -> list:
     folder = os.path.join(input_dir, process)
@@ -155,7 +148,7 @@ def submit_stage(stage: str, text: str) -> None:
     src         = analysis_path(stage)
     ananame     = STAGES[stage]
     output_dir  = py_path(text, "outputDir", src)
-    names       = process_names(text, src)
+    names       = process_names(src)
     if stage == "stage1":
         input_dir   = delphes_dir.rstrip("/")
         setup       = local_setup

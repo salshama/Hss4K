@@ -2,19 +2,69 @@ import os
 import ROOT
 import sys
 import colorsys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "python"))
-from signal_process_name import sample_name, CHANNELS
+import atexit
+import importlib.util
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "python"))
+from signal_process_name import sample_name, CHANNELS, MASSES, CTAUS
+
+# Load the final-selection file, so histograms, cuts, paths and lumi stay in sync with it
+_spec = importlib.util.spec_from_file_location("analysis_final", os.path.join(HERE, "analysis_final.py"))
+final = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(final)
 
 # global parameters
-intLumi	= 10.8e6 #pb^-1
+intLumi	= final.intLumi #pb^-1
 
 ###If scaleSig=0 or scaleBack=0, we don't apply any additional scaling, on top of the normalization to cross section and integrated luminosity, as defined in finalSel.py
 ###If scaleSig or scaleBack is not defined, plots will be normalized to 1
 # scaleSig		= 0.
 # scaleBack		= 0.
-ana_tex  = r"e^{+}e^{-} #rightarrow ZH, Z #rightarrow f#bar{f}, H #rightarrow SS"
-inputDir = "/ceph/salshamaily/hss4K_FCCee/analysis/final_output/122026/"
-outdir   = "/ceph/salshamaily/hss4K_FCCee/analysis/plots_output/122026/"
+inputDir = os.path.join(final.outputDir, "")
+
+MASS_RANGE = "low"      # "low" (mS <= 10 GeV) or "high" (mS > 10 GeV)
+CTAU_RANGE = "short"    # "short" (1mm, 10mm) or "long" (1m, 2m)
+
+IN_MASS_RANGE = {
+    "low":  lambda m: m <= 10,
+    "high": lambda m: m >= 30,
+}
+CTAU_GROUPS = {
+    "short": ["1mm", "10mm"],
+    "long":  ["1m", "2m"],
+}
+SELECTED_CTAUS = CTAU_GROUPS[CTAU_RANGE]
+_missing = [c for c in SELECTED_CTAUS if c not in CTAUS]
+if _missing:
+    raise ValueError(f"{_missing} not found in CTAUS={list(CTAUS)}")
+
+ana_tex = r"e^{+}e^{-} #rightarrow ZH, Z #rightarrow f#bar{f}, H #rightarrow SS #rightarrow K^{+}K^{-}K^{+}K^{-}"
+
+# all plots go here
+outdir = "/ceph/salshamaily/hss4K_FCCee/analysis/plots_output/122026/"
+os.makedirs(outdir, exist_ok=True)
+
+TAG = f"{MASS_RANGE}mass_{CTAU_RANGE}ctau"
+
+def _list_pdfs():
+    found = {}
+    for folder, _, files in os.walk(outdir):
+        for name in files:
+            if name.endswith(".pdf"):
+                path = os.path.join(folder, name)
+                found[path] = os.stat(path).st_mtime_ns
+    return found
+
+_before = _list_pdfs()
+
+def _tag_new_plots():
+    # runs when fccanalysis exits
+    for path, mtime in _list_pdfs().items():
+        if _before.get(path) != mtime:
+            os.replace(path, f"{path[:-4]}_{TAG}.pdf")
+
+atexit.register(_tag_new_plots)
 
 delphesVersion	= '3.4.2'
 energy			= 240
@@ -24,312 +74,53 @@ formats			= ['pdf']
 yaxis			= ['log']
 stacksig		= ['nostack']
 stackbkg		= ['stack']
-legendCoord		= [0.68,0.55,0.96,0.88]
+legendCoord		= [0.62,0.50,0.96,0.88]
 # plotStatUnc	= True
 splitLeg		= True
 
-variables = [
-				# MC k+
-				"n_GenKplus",
-				"GenKplus_e",
-				"GenKplus_mass",
-				"GenKplus_pt",
-				"GenKplus_p",
-				"GenKplus_px",
-				"GenKplus_py",
-				"GenKplus_pz",
-				"GenKplus_eta",
-				"GenKplus_theta",
-				"GenKplus_phi",
-				"GenKplus_charge",
-				"GenKplus_vertex_x",
-				"GenKplus_vertex_y",
-				"GenKplus_vertex_z",
-				"GenIP_Lxyz",
+# one plot per histogram defined in the final selection
+variables = list(final.histoList)
 
-				# MC gamma
-				"n_FSGenPhoton",
-				"FSGenPhoton_e",
-				"FSGenPhoton_p",
-				"FSGenPhoton_pt",
-				"FSGenPhoton_px",
-				"FSGenPhoton_py",
-				"FSGenPhoton_pz",
-				"FSGenPhoton_eta",
-				"FSGenPhoton_phi",
-				"FSGenPhoton_theta",
-
-				# MC e-
-				"n_FSGenElectron",
-				"FSGenElectron_e",
-				"FSGenElectron_mass",
-				"FSGenElectron_p",
-				"FSGenElectron_pt",
-				"FSGenElectron_px",
-				"FSGenElectron_py",
-				"FSGenElectron_pz",
-				"FSGenElectron_eta",
-				"FSGenElectron_phi",
-				"FSGenElectron_theta",
-				"FSGenElectron_charge",
-
-				# MC mu
-				"n_FSGenMuon",
-				"FSGenMuon_e",
-				"FSGenMuon_mass",
-				"FSGenMuon_p",
-				"FSGenMuon_pt",
-				"FSGenMuon_px",
-				"FSGenMuon_py",
-				"FSGenMuon_pz",
-				"FSGenMuon_eta",
-				"FSGenMuon_phi",
-				"FSGenMuon_theta",
-				"FSGenMuon_charge",
-
-				# MC ALP
-				"Gen_alp0_m",
-				"Gen_alp0_pt",
-				"Gen_alp1_m",
-				"Gen_alp1_pt",
-				"GenAlp0_vertex_x",
-				"GenAlp0_vertex_y",
-				"GenAlp0_vertex_z",
-				"GenAlp1_vertex_x",
-				"GenAlp1_vertex_y",
-				"GenAlp1_vertex_z",
-				"GenAlp0_Lxyz",
-				"GenAlp1_Lxyz",
-
-				# RECO k+
-				"n_RecoKplus",
-				"RecoKplus_e",
-				"RecoKplus_mass",
-				"RecoKplus_p",
-				"RecoKplus_pt",
-				"RecoKplus_px",
-				"RecoKplus_py",
-				"RecoKplus_pz",
-				"RecoKplus_eta",
-				"RecoKplus_theta",
-				"RecoKplus_phi",
-				"RecoKplus_charge",
-
-				# RECO gamma
-				"n_RecoPhotons",
-				"RecoPhoton_e",
-				"RecoPhoton_p",
-				"RecoPhoton_pt",
-				"RecoPhoton_px",
-				"RecoPhoton_py",
-				"RecoPhoton_pz",
-
-				# RECO e-
-				"n_RecoElectrons",
-				"RecoElectron_e",
-				"RecoElectron_mass",
-				"RecoElectron_p",
-				"RecoElectron_pt",
-				"RecoElectron_px",
-				"RecoElectron_py",
-				"RecoElectron_pz",
-				"RecoElectron_charge",
-
-				# RECO mu
-				"n_RecoMuons",
-				"RecoMuon_e",
-				"RecoMuon_mass",
-				"RecoMuon_p",
-				"RecoMuon_pt",
-				"RecoMuon_px",
-				"RecoMuon_py",
-				"RecoMuon_pz",
-				"RecoMuon_charge",
-
-				# RECO lepton
-				"n_RecoLeptons",
-				"RecoLepton_e",
-				"RecoLepton_mass",
-				"RecoLepton_p",
-				"RecoLepton_pt",
-				"RecoLepton_px",
-				"RecoLepton_py",
-				"RecoLepton_pz",
-				"RecoLepton_charge",
-				"RecoLepton_eta",
-				"RecoLepton_theta",
-				"RecoLepton_phi",
-
-				# RECO H
-				"RecoHiggs_mass",
-				"RecoHiggs_e",
-				"RecoHiggs_p",
-				"RecoHiggs_pt",
-				"RecoHiggs_px",
-				"RecoHiggs_py",
-				"RecoHiggs_pz",
-				"RecoHiggs_eta",
-				"RecoHiggs_phi",
-				"RecoHiggs_theta",
-
-				# RECO IND k+
-				"Kplus_0_m",
-				"Kplus_0_e",
-				"Kplus_0_p",
-				"Kplus_0_pt",
-				"Kplus_0_px",
-				"Kplus_0_py",
-				"Kplus_0_pz",
-				"Kplus_0_eta",
-				"Kplus_0_phi",
-				"Kplus_1_m",
-				"Kplus_1_e",
-				"Kplus_1_p",
-				"Kplus_1_pt",
-				"Kplus_1_px",
-				"Kplus_1_py",
-				"Kplus_1_pz",
-				"Kplus_1_eta",
-				"Kplus_1_phi",
-				"Kplus_2_m",
-				"Kplus_2_e",
-				"Kplus_2_p",
-				"Kplus_2_pt",
-				"Kplus_2_px",
-				"Kplus_2_py",
-				"Kplus_2_pz",
-				"Kplus_2_eta",
-				"Kplus_2_phi",
-				"Kplus_3_m",
-				"Kplus_3_e",
-				"Kplus_3_p",
-				"Kplus_3_pt",
-				"Kplus_3_px",
-				"Kplus_3_py",
-				"Kplus_3_pz",
-				"Kplus_3_eta",
-				"Kplus_3_phi",
-
-				# RECO Z
-				"RecoZ_e",
-				"RecoZ_mass",
-				"RecoZ_p",
-				"RecoZ_pt",
-				"RecoZ_px",
-				"RecoZ_py",
-				"RecoZ_pz",
-				"RecoZ_eta",
-				"RecoZ_phi",
-				"RecoZ_theta",
-
-				# RECO IND leptons
-				"Lepton_0_m",
-				"Lepton_0_e",
-				"Lepton_0_p",
-				"Lepton_0_pt",
-				"Lepton_0_px",
-				"Lepton_0_py",
-				"Lepton_0_pz",
-				"Lepton_0_eta",
-				"Lepton_0_phi",
-				"Lepton_1_m",
-				"Lepton_1_e",
-				"Lepton_1_p",
-				"Lepton_1_pt",
-				"Lepton_1_px",
-				"Lepton_1_py",
-				"Lepton_1_pz",
-				"Lepton_1_eta",
-				"Lepton_1_phi",
-
-				# RECO IND alp
-				"alp_0_m",
-				"alp_0_e",
-				"alp_0_p",
-				"alp_0_pt",
-				"alp_0_px",
-				"alp_0_py",
-				"alp_0_pz",
-				"alp_0_eta",
-				"alp_0_phi",
-				"alp_0_theta",
-				"alp_1_m",
-				"alp_1_e",
-				"alp_1_p",
-				"alp_1_pt",
-				"alp_1_px",
-				"alp_1_py",
-				"alp_1_pz",
-				"alp_1_eta",
-				"alp_1_phi",
-				"dm_12",
-				"dm_13",
-				"dm_14",
-				"mass_diff_min",
-
-				# RECO EMISS
-				"RecoEmiss_e",
-				"RecoEmiss_mass",
-				"RecoEmiss_p",
-				"RecoEmiss_pt",
-				"RecoEmiss_px",
-				"RecoEmiss_py",
-				"RecoEmiss_pz",
-
-				# RECO VERTEX
-				"RecoLeptonIP_px",
-				"RecoLeptonIP_py",
-				"RecoLeptonIP_pz",
-				"RecoKplusIP_px",
-				"RecoKplusIP_py",
-				"RecoKplusIP_pz",
-				"RecoKplusTrack_absD0",
-				"RecoKplusTrack_absZ0",
-				"RecoAlp0Vertex_x",
-				"RecoAlp0Vertex_y",
-				"RecoAlp0Vertex_z",
-				"RecoAlp1Vertex_x",
-				"RecoAlp1Vertex_y",
-				"RecoAlp1Vertex_z",
-				"RecoIP_Lxyz",
-				"RecoAlp0_Lxyz",
-				"RecoAlp1_Lxyz",
-]
+##############
+# SELECTIONS #
+##############
 
 selections = {}
-selections['HSS'] = ["RecoKaonElecSel", "RecoHiggsMassCut"]
+selections['HSS'] = list(final.cutList)
+
+channel_labels = {
+    "all":    "all Z channels",
+    "ll":     "Z #rightarrow l^{+}l^{-}",
+    "nunu":   "Z #rightarrow #nu#bar{#nu}",
+    "qq":     "Z #rightarrow q#bar{q}",
+    "tautau": "Z #rightarrow #tau^{+}#tau^{-}",
+}
 
 extralabel = {}
-extralabel["RecoKaonElecSel"] = "n_{K^{#pm}} = 4, n_{leptons} = 2"
-extralabel["RecoHiggsMassCut"] = "m_{H} > 120 GeV"
+for sel in selections['HSS']:
+    channel = sel.replace("sel_", "").replace("_mH", "")
+    label = channel_labels.get(channel, channel)
+    if sel.endswith("_mH"):
+        label += ", m_{H} > 120 GeV"
+    extralabel[sel] = label
 
 ##########
 # SIGNAL #
 ##########
 
-masses = ["10p0", "30p0", "60p0"]
-ctaus  = ["1mm", "1m"]
+def _lighten(hex_color, amount=0.45):
+    rgb = [int(hex_color[i:i+2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{int(c + (255 - c) * amount):02x}" for c in rgb)
 
 def _hex_from_hls(h_deg, l, s=0.65):
     h = (h_deg % 360) / 360.0
     r, g, b = colorsys.hls_to_rgb(h, l, s)
     return f"#{int(round(r*255)):02x}{int(round(g*255)):02x}{int(round(b*255)):02x}"
 
-SIGNAL_COLOR_HEX = {
-    "red":     "#e6194b",
-    "blue":    "#4363d8",
-    "magenta": "#f032e6",
-    "orange":  "#f58231",
-    "green":   "#3cb44b",
-}
-SIGNAL_COLOR_ORDER = ["red", "blue", "magenta", "orange", "green"]
-
-SIGNAL_POINTS = [
-    (10.0, "1mm"),
-    (60.0, "1mm"),
-    (10.0, "1m"),
-    (60.0, "1m"),
-    (30.0, "10mm"),
+# one colour per mass point, lightest to heaviest
+SIGNAL_COLOR_HEX = [
+    "#e6194b", "#f58231", "#bfa100", "#3cb44b", "#17a2b8",
+    "#4363d8", "#911eb4", "#f032e6", "#9a6324",
 ]
 
 colors	= {}
@@ -338,38 +129,49 @@ plots	= {}
 
 plots['HSS'] = {'signal': {}, 'backgrounds': {}}
 
-for i, (m, c) in enumerate(SIGNAL_POINTS):
-    key = f"ZH_HSS_m{m}_ctau{c}".replace(".", "p")
-    plots['HSS']['signal'][key] = [sample_name(ch, m, c) for ch in CHANNELS]
-    color_name = SIGNAL_COLOR_ORDER[i % len(SIGNAL_COLOR_ORDER)]
-    colors[key] = ROOT.TColor.GetColor(SIGNAL_COLOR_HEX[color_name])
-    legend[key] = f"ZH, m_{{s}}={m} GeV, c#tau={c}"
+# one colour per mass: full shade for the first lifetime, lighter for the second
+for i, m in enumerate(sorted(MASSES, key=float)):
+    if not IN_MASS_RANGE[MASS_RANGE](float(m)):
+        continue
+    for j, ctau in enumerate(SELECTED_CTAUS):
+        key = f"ZH_HSS_m{m}_ctau{ctau}".replace(".", "p")
+        base = SIGNAL_COLOR_HEX[i % len(SIGNAL_COLOR_HEX)]
+        plots['HSS']['signal'][key] = [sample_name(ch, m, ctau) for ch in CHANNELS]
+        colors[key] = ROOT.TColor.GetColor(base if j == 0 else _lighten(base))
+        legend[key] = f"m_{{S}} = {float(m):g} GeV, {ctau}"
 
 ##############
 # BACKGROUND #
 ##############
 
-bkg_groups = {
-    "WW":       ["p8_ee_WW_ecm240"],
-    "ZZ":       ["p8_ee_ZZ_ecm240"],
-    "Zqq":      ["p8_ee_Zqq_ecm240"],
-    "Ztautau":  ["wzp6_ee_tautau_ecm240"],
-    "Zmumu":    ["wzp6_ee_mumu_ecm240"],
-    "Zee":      ["wzp6_ee_ee_Mee_30_150_ecm240"],
-    "eeZ":      ["wzp6_egamma_eZ_Zmumu_ecm240", "wzp6_egamma_eZ_Zee_ecm240",
-                 "wzp6_gammae_eZ_Zmumu_ecm240", "wzp6_gammae_eZ_Zee_ecm240"],
-    "gaga":     ["wzp6_gaga_tautau_60_ecm240", "wzp6_gaga_mumu_60_ecm240",
-                 "wzp6_gaga_ee_60_ecm240"],
-    "nuenueZ":  ["wzp6_ee_nuenueZ_ecm240"],
-}
-
 zh_prefixes = ["tautauH", "nunuH", "eeH", "mumuH", "bbH", "ccH", "ssH", "qqH"]
 zh_hdecays  = ["Htautau", "Hbb", "Hcc", "Hss", "Hgg", "HWW", "HZZ"]
-bkg_groups["ZH_other"] = [
-    f"wzp6_ee_{prefix}_{hdecay}_ecm240"
-    for prefix in zh_prefixes
-    for hdecay in zh_hdecays
-]
+
+bkg_groups = {
+    "WW":  ["p8_ee_WW_ecm240"],
+    "ZZ":  ["p8_ee_ZZ_ecm240"],
+    "Zqq": ["p8_ee_Zqq_ecm240"],
+    "Zll": ["wzp6_ee_ee_Mee_30_150_ecm240",
+            "wzp6_ee_mumu_ecm240",
+            "wzp6_ee_tautau_ecm240"],
+    "EW":  ["wzp6_egamma_eZ_Zmumu_ecm240", "wzp6_egamma_eZ_Zee_ecm240",
+            "wzp6_gammae_eZ_Zmumu_ecm240", "wzp6_gammae_eZ_Zee_ecm240",
+            "wzp6_gaga_tautau_60_ecm240", "wzp6_gaga_mumu_60_ecm240",
+            "wzp6_gaga_ee_60_ecm240",
+            "wzp6_ee_nuenueZ_ecm240"],
+    "ZH_other": [f"wzp6_ee_{prefix}_{hdecay}_ecm240"
+                 for prefix in zh_prefixes
+                 for hdecay in zh_hdecays],
+}
+
+bkg_legend_labels = {
+    "WW":       "WW",
+    "ZZ":       "ZZ",
+    "Zqq":      "Z #rightarrow q#bar{q}",
+    "Zll":      "Z #rightarrow l^{+}l^{-}",
+    "EW":       "e#gamma, #gamma#gamma, #nu_{e}#bar{#nu}_{e}Z",
+    "ZH_other": "ZH (SM decays)",
+}
 
 BKG_GREY_LMIN = 0.20
 BKG_GREY_LMAX = 0.85
@@ -379,24 +181,7 @@ def bkg_color_hex(index, n_total):
         if n_total > 1 else 0.5
     return _hex_from_hls(0, lightness, s=0.0)
 
-bkg_colors_hex = {key: bkg_color_hex(i, len(bkg_groups))
-                  for i, key in enumerate(bkg_groups.keys())}
-
-bkg_legend_labels = {
-    "WW":       "e^{+}e^{-} #rightarrow WW",
-    "ZZ":       "e^{+}e^{-} #rightarrow ZZ",
-    "Zqq":      "e^{+}e^{-} #rightarrow Z #rightarrow q#bar{q}",
-    "Ztautau":  "e^{+}e^{-} #rightarrow Z #rightarrow #tau^{+}#tau^{-}",
-    "Zmumu":    "e^{+}e^{-} #rightarrow Z #rightarrow #mu^{+}#mu^{-}",
-    "Zee":      "e^{+}e^{-} #rightarrow Z #rightarrow e^{+}e^{-}",
-    "eeZ":      "e#gamma/#gamma e #rightarrow eZ",
-    "gaga":     "#gamma#gamma #rightarrow f#bar{f}",
-    "nuenueZ":  "e^{+}e^{-} #rightarrow #nu_{e}#bar{#nu}_{e}Z",
-    "ZH_other": "Rare",
-}
-
 plots['HSS']['backgrounds'] = bkg_groups
-for key, hexcode in bkg_colors_hex.items():
-    colors[key] = ROOT.TColor.GetColor(hexcode)
-for key, label in bkg_legend_labels.items():
-    legend[key] = label
+for i, key in enumerate(bkg_groups):
+    colors[key] = ROOT.TColor.GetColor(bkg_color_hex(i, len(bkg_groups)))
+    legend[key] = bkg_legend_labels[key]
