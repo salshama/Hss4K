@@ -28,7 +28,7 @@ CTAU_RANGE = "short"    # "short" (1mm, 10mm) or "long" (1m, 2m)
 
 IN_MASS_RANGE = {
     "low":  lambda m: m <= 10,
-    "high": lambda m: m >= 30,
+    "high": lambda m: m > 10,
 }
 CTAU_GROUPS = {
     "short": ["1mm", "10mm"],
