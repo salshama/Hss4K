@@ -12,8 +12,8 @@ import os
 import subprocess
 import time
 
-METHOD = "condor"          # "tmux" or "condor"
-DRY_RUN = False             # True: write cards and job scripts only
+METHOD = "condor"       # "tmux" or "condor"
+DRY_RUN = False         # True: write cards and job scripts only
 MAX_TMUX_JOBS = 8
 
 CONDOR_WALLTIME_S = 86400

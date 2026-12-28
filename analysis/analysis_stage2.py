@@ -334,14 +334,15 @@ class RDFanalysis():
 			.Filter("RecoKplus_MassCut.size()==4 && Sum(RecoKplus_MassCut_charge)==0 && All(RecoKplus_MassCut_pt>1.0)")
 
 			### Z SELECTION ###
-			.Define("Rest",			"ReconstructedParticle::remove(ReconstructedParticles, RecoKplus_TrackSel)")
-			.Define("n_RestCh",		"ReconstructedParticle::get_n(ReconstructedParticle::sel_charge(1, true)(Rest))")
-			.Define("Rest_p4",		"TLorentzVector(Sum(ReconstructedParticle::get_px(Rest)), Sum(ReconstructedParticle::get_py(Rest)), Sum(ReconstructedParticle::get_pz(Rest)), Sum(ReconstructedParticle::get_e(Rest)))")
-			.Define("Miss_p4",		"TLorentzVector(0.,0.,0.,240.) - Rest_p4 - RecoKplus_MassCut.at(0) - RecoKplus_MassCut.at(1) - RecoKplus_MassCut.at(2) - RecoKplus_MassCut.at(3)")
-			.Define("is_ll",		"(n_RecoElectrons==2 && n_RecoMuons==0 && Sum(RecoElectron_charge)==0) || (n_RecoMuons==2 && n_RecoElectrons==0 && Sum(RecoMuon_charge)==0)")
-			.Define("is_nunu",		"!is_ll && n_RestCh==0")
-			.Define("is_qq",		"!is_ll && n_RestCh>=7")
-			.Define("is_tautau",	"!is_ll && n_RestCh>=2 && n_RestCh<=6")
+			.Define("Rest",				"ReconstructedParticle::remove(ReconstructedParticles, RecoKplus_TrackSel)")
+			.Define("n_RestCh",			"ReconstructedParticle::get_n(ReconstructedParticle::sel_charge(1, true)(Rest))")
+			.Define("Rest_p4",			"TLorentzVector(Sum(ReconstructedParticle::get_px(Rest)), Sum(ReconstructedParticle::get_py(Rest)), Sum(ReconstructedParticle::get_pz(Rest)), Sum(ReconstructedParticle::get_e(Rest)))")
+			.Define("Miss_p4",			"TLorentzVector(0.,0.,0.,240.) - Rest_p4 - RecoKplus_MassCut.at(0) - RecoKplus_MassCut.at(1) - RecoKplus_MassCut.at(2) - RecoKplus_MassCut.at(3)")
+			.Define("RestCh_charge",	"ReconstructedParticle::get_charge(ReconstructedParticle::sel_charge(1, true)(Rest))")
+   			.Define("is_ll",			"(n_RecoElectrons==2 && n_RecoMuons==0 && Sum(RecoElectron_charge)==0) || (n_RecoMuons==2 && n_RecoElectrons==0 && Sum(RecoMuon_charge)==0)")
+			.Define("is_nunu",			"!is_ll && n_RestCh==0")
+			.Define("is_qq",			"!is_ll && n_RestCh>=7 && Sum(RestCh_charge)==0")
+			.Define("is_tautau",		"!is_ll && n_RestCh>=2 && n_RestCh<=6 && Sum(RestCh_charge)==0")
 			
 			# FINAL STATE SELECTION
    			.Filter("is_ll || is_nunu || is_qq || is_tautau")
