@@ -4,6 +4,7 @@ import sys
 import colorsys
 import atexit
 import importlib.util
+import shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "python"))
@@ -22,6 +23,8 @@ intLumi	= final.intLumi #pb^-1
 # scaleSig		= 0.
 # scaleBack		= 0.
 inputDir = os.path.join(final.outputDir, "")
+# new plots are also copied here with the same subfolders as in outdir
+webdir = "/web/salshamaily/public_html/hss4K_FCCee/all_samples_122026/"
 
 MASS_RANGE = "low"      # "low" (mS <= 10 GeV) or "high" (mS > 10 GeV)
 CTAU_RANGE = "short"    # "short" (1mm, 10mm) or "long" (1m, 2m)
@@ -58,11 +61,30 @@ def _list_pdfs():
 
 _before = _list_pdfs()
 
+def _copy_to_web(path):
+    dest = os.path.join(webdir, os.path.relpath(path, outdir))
+    folder = os.path.dirname(dest)
+    os.makedirs(folder, exist_ok=True)
+    for page in ("index.php", "viewer.php"):
+        src = os.path.join(webdir, page)
+        if os.path.isfile(src) and not os.path.isfile(os.path.join(folder, page)):
+            shutil.copyfile(src, os.path.join(folder, page))
+    shutil.copyfile(path, dest)
+
 def _tag_new_plots():
-    # runs when fccanalysis exits
+    # runs when fccanalysis exits: renames the new plots and copies them to the web page
+    new_plots = []
     for path, mtime in _list_pdfs().items():
         if _before.get(path) != mtime:
-            os.replace(path, f"{path[:-4]}_{TAG}.pdf")
+            tagged = f"{path[:-4]}_{TAG}.pdf"
+            os.replace(path, tagged)
+            new_plots.append(tagged)
+    if not os.path.isdir(webdir):
+        print(f"Not copied, folder not found: {webdir}")
+        return
+    for path in new_plots:
+        _copy_to_web(path)
+    print(f"Copied {len(new_plots)} plots to {webdir}")
 
 atexit.register(_tag_new_plots)
 

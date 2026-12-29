@@ -145,6 +145,14 @@ for c in ["ll", "nunu", "qq", "tautau"]:
 cutList.update({f"{k}_mH": f"({v}) && RecoHiggs_mass>120" for k, v in list(cutList.items())})
 cutLabels = {k: k for k in cutList}
 
+# log10 of displacements so lifetimes fit one plot
+defineList = {
+	"log10_RecoScalar0_Lxyz":	"log10(RecoScalar0_Lxyz)",
+	"log10_RecoScalar1_Lxyz":	"log10(RecoScalar1_Lxyz)",
+	"log10_RecoKplus_absD0":	"log10(RecoKplusTrack_absD0)",
+	"log10_RecoKplus_absZ0":	"log10(RecoKplusTrack_absZ0)",
+}
+
 #Dictionary for the ouput variable/hitograms.
 histoList = {
  
@@ -403,11 +411,11 @@ histoList = {
 	"RecoLeptonIP_py":	{"name":"RecoLeptonIP_py",	"title":"y coordinate of reco dilepton vertex;y [mm];Events",   "bin":100,	"xmin":-1,	"xmax":1},
 	"RecoLeptonIP_pz":	{"name":"RecoLeptonIP_pz",	"title":"z coordinate of reco dilepton vertex;z [mm];Events",   "bin":100,	"xmin":-1,	"xmax":1},
  
-	"RecoKplusIP_px":	    {"name":"RecoKplusIP_px",	        "title":"x coordinate of reco K^{#pm} vertex;x [mm];Events",    "bin":100,	"xmin":-2000,	"xmax":2000},
-	"RecoKplusIP_py":	    {"name":"RecoKplusIP_py",	        "title":"y coordinate of reco K^{#pm} vertex;y [mm];Events",    "bin":100,	"xmin":-2000,	"xmax":2000},
-	"RecoKplusIP_pz":       {"name":"RecoKplusIP_pz",           "title":"z coordinate of reco K^{#pm} vertex;z [mm];Events",    "bin":100,	"xmin":-2000,	"xmax":2000},
-    "RecoKplusTrack_absD0": {"name": "RecoKplusTrack_absD0",    "title":"|d_{0}| of reco K^{#pm};|d_{0}| [mm];Events",          "bin": 200, "xmin": 0,  "xmax":2000},
-    "RecoKplusTrack_absZ0": {"name": "RecoKplusTrack_absZ0",    "title":"|z_{0}| of reco K^{#pm};|z_{0}| [mm];Events",          "bin": 200, "xmin": 0,  "xmax":2000},
+	"RecoKplusIP_px":	    {"name":"RecoKplusIP_px",	        "title":"x coordinate of reco K^{#pm} vertex;x [mm];Events",		"bin":100,	"xmin":-2000,	"xmax":2000},
+	"RecoKplusIP_py":	    {"name":"RecoKplusIP_py",	        "title":"y coordinate of reco K^{#pm} vertex;y [mm];Events",		"bin":100,	"xmin":-2000,	"xmax":2000},
+	"RecoKplusIP_pz":       {"name":"RecoKplusIP_pz",           "title":"z coordinate of reco K^{#pm} vertex;z [mm];Events",		"bin":100,	"xmin":-2000,	"xmax":2000},
+    "RecoKplusTrack_absD0": {"name": "RecoKplusTrack_absD0",    "title":"|d_{0}| of reco K^{#pm};log_{10}(|d_{0}| / mm);Events",	"bin":120,	"xmin":-4,		"xmax":4},
+    "RecoKplusTrack_absZ0": {"name": "RecoKplusTrack_absZ0",    "title":"|z_{0}| of reco K^{#pm};log_{10}(|z_{0}| / mm);Events",	"bin":120,	"xmin":-4,		"xmax":4},
  
 	"RecoScalar0Vertex_x":	{"name":"RecoScalar0Vertex_x",	"title":"x coordinate of 1^{st} reco scalar vertex;x [mm];Events", "bin":100,	"xmin":-2000,	"xmax":2000},
 	"RecoScalar0Vertex_y":	{"name":"RecoScalar0Vertex_y",	"title":"y coordinate of 1^{st} reco scalar vertex;y [mm];Events", "bin":100,	"xmin":-2000,	"xmax":2000},
@@ -417,6 +425,6 @@ histoList = {
 	"RecoScalar1Vertex_z":	{"name":"RecoScalar1Vertex_z",	"title":"z coordinate of 2^{nd} reco scalar vertex;z [mm];Events", "bin":100,	"xmin":-2000,	"xmax":2000},
 	
 	"RecoIP_Lxyz":		{"name":"RecoIP_Lxyz",		"title":"L_{xyz} between reco K^{#pm} vertex and dilepton vertex;L_{xyz} [mm];Events",	"bin":200,	"xmin":0,	"xmax":2000},
-	"RecoScalar0_Lxyz":	{"name":"RecoScalar0_Lxyz",	"title":"L_{xyz} of 1^{st} reco scalar;L_{xyz} [mm];Events",							"bin":200,	"xmin":0,	"xmax":2000},
-	"RecoScalar1_Lxyz":	{"name":"RecoScalar1_Lxyz",	"title":"L_{xyz} of 2^{nd} reco scalar;L_{xyz} [mm];Events",							"bin":200,	"xmin":0,	"xmax":2000},
+	"RecoScalar0_Lxyz":	{"name":"RecoScalar0_Lxyz",	"title":"L_{xyz} of 1^{st} reco scalar;log_{10}(L_{xyz} / mm);Events",					"bin":120,	"xmin":-2,	"xmax":4},
+	"RecoScalar1_Lxyz":	{"name":"RecoScalar1_Lxyz",	"title":"L_{xyz} of 2^{nd} reco scalar;log_{10}(L_{xyz} / mm);Events",					"bin":120,	"xmin":-2,	"xmax":4},
 }

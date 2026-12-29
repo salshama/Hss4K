@@ -114,7 +114,7 @@ flowchart TD
 | `analysis/analysis_stage2.py` | The same selection for the backgrounds. |
 | `analysis/functions.h` | C++ helper functions used in the selection. |
 | `analysis/analysis_final.py` | Applies the category cuts, fills the histograms and scales them to 10.8 ab⁻¹. Also holds the signal cross sections. |
-| `analysis/analysis_plots.py` | Draws the stacked signal and background histograms. |
+| `analysis/analysis_plots.py` | Draws the stacked signal and background histograms and copies them to the web page (`webdir`). |
 
 ### Limits
 
@@ -122,9 +122,11 @@ flowchart TD
 | --- | --- |
 | `python/merge_histos.py` | Sums all backgrounds into one `sum_bkg` file per cut and copies each signal. Reports missing files. |
 | `python/fit_histos.py` | Fits the background four-kaon mass between 100 and 130 GeV in each category, picks the best of several functions, and writes the 120–130 GeV histograms for Combine. |
-| `python/make_datacards.py` | Writes one datacard per mass, lifetime and category, plus a combined card. With `--run`, it also runs Combine. |
+| `python/make_datacards.py` | Writes one datacard per mass, lifetime and category, plus a combined card. With `--run`, it runs Combine on several points at once (`N_PARALLEL`) and skips points that are already finished. |
 | `python/get_limits.py` | Reads the Combine output, draws the expected limits against m_S, and writes a summary table. |
 | `python/plot_parameter_space.py` | Estimates how many events have both scalars decaying within a 2 m radius, before any selection. This is not a limit. |
+
+The limits are expected limits at 95% CL, calculated with the Combine method `AsymptoticLimits`. The fit uses the four-kaon mass between 120 and 130 GeV. Each mass and lifetime has its own signal sample and its own limit.
 
 In Combine, r = 1 corresponds to BR(H → SS) = 10⁻⁴ (`BR_REF`). `get_limits.py` converts the result back to σ × BR.
 
@@ -156,16 +158,21 @@ python3 python/analysis_job.py stage2 p8_ee_WW_ecm240
 Prepare the limits:
 
 ```bash
-python3 python/merge_histos.py
-python3 python/fit_histos.py
-python3 python/make_datacards.py
+python python/merge_histos.py
+python python/fit_histos.py
+python python/make_datacards.py
 ```
 
-Run Combine in a separate terminal with the Combine environment loaded:
+Run Combine in a separate terminal, so its environment does not mix with FCCAnalyses:
 
 ```bash
+source /cvmfs/cms.cern.ch/cmsset_default.sh
+cd /path/to/CMSSW_14_1_0_pre4/src && cmsenv
+cd /path/to/Hss4K
 python3 python/make_datacards.py --run
 ```
+
+If the run is interrupted, start it again with the same command. Finished points are skipped. Writing the datacards again makes Combine recalculate everything.
 
 Draw the limits in the analysis terminal:
 
@@ -178,7 +185,7 @@ python3 python/get_limits.py
 - Key4hep `2024-10-03` with Pythia 8 and k4SimDelphes
 - FCCAnalyses
 - ROOT, NumPy and Matplotlib (`mplhep` is optional)
-- CMS Combine
+- CMS Combine in `CMSSW_14_1_0_pre4`
 - HTCondor or tmux
 
 Paths in the scripts point to the working directory on the KIT storage system. Event files, histograms and Combine workspaces are not stored in this repository.
